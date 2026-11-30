@@ -1,0 +1,21 @@
+{
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "backgroundColor": "#09090b",
+  "display": "standalone",
+  "enableNotifications": true,
+  "host": "flowbook-source-light.vercel.app",
+  "iconUrl": "https://flowbook-source-light.vercel.app/flowbook-pwa-512.png",
+  "launcherName": "FlowBook Admin",
+  "name": "FlowBook Admin",
+  "navigationColor": "#09090b",
+  "packageId": "com.flowbook.admin",
+  "signingKey": {
+    "alias": "flowbook-admin",
+    "path": "flowbook-admin.keystore"
+  },
+  "splashScreenFadeOutDuration": 300,
+  "startUrl": "/admin",
+  "themeColor": "#09090b",
+  "webManifestUrl": "https://flowbook-source-light.vercel.app/manifest.webmanifest"
+}

@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Barbershop {
+  id                  String   @id @default(cuid())
+  name                String
+  slug                String   @unique
+  logoUrl             String?
+  address             String?
+  latitude            Float?
+  longitude           Float?
+  phone               String
+  depositPercentage   Int      @default(50)
+  paymentInstructions String?
+  paymentCurrency     String   @default("USD")
+  exchangeRate        Decimal  @default(1) @db.Decimal(14, 4)
+  ownerEmail          String   @unique
+  passwordHash        String?
+  managementSetupComplete Boolean @default(false)
+  createdAt           DateTime @default(now())
+
+  barbers      Barber[]
+  barberBlocks BarberBlock[]
+  services     Service[]
+  clients      Client[]
+  appointments Appointment[]
+  appointmentEvents AppointmentEvent[]
+  pushSubscriptions PushSubscription[]
+}
+
+model Barber {
+  id           String   @id @default(cuid())
+  barbershopId String
+  name         String
+  email        String?  @unique
+  passwordHash String?
+  photoUrl     String?
+  paymentPhone String?
+  paymentNationalId String?
+  paymentBank  String?
+  whatsappPhone String?
+  isActive     Boolean  @default(true)
+  workingHours Json
+
+  barbershop   Barbershop    @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  appointmentEvents AppointmentEvent[]
+  blocks       BarberBlock[]
+  pushSubscriptions PushSubscription[]
+}
+
+model BarberBlock {
+  id           String   @id
+  barbershopId String
+  barberId     String
+  startTime    DateTime
+  endTime      DateTime
+  reason       String?
+  createdAt    DateTime @default(now())
+
+  barbershop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  barber     Barber     @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([barberId, startTime, endTime])
+}
+
+model Service {
+  id              String  @id @default(cuid())
+  barbershopId    String
+  name            String
+  description     String?
+  price           Decimal @db.Decimal(10, 2)
+  durationMinutes Int
+  imageUrl        String?
+  isActive        Boolean @default(true)
+
+  barbershop   Barbershop    @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+  appointmentServices AppointmentService[]
+}
+
+model Client {
+  id           String   @id @default(cuid())
+  barbershopId String
+  name         String
+  phone        String
+  createdAt    DateTime @default(now())
+
+  barbershop   Barbershop    @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@unique([barbershopId, phone])
+}
+
+enum AppointmentStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  barbershopId    String
+  barberId        String
+  clientId        String
+  serviceId       String
+  startTime       DateTime
+  endTime         DateTime
+  status          AppointmentStatus @default(PENDING_PAYMENT)
+  rescheduleCount Int               @default(0)
+  serviceName     String?
+  serviceDurationMinutes Int?
+  servicePriceUsd Decimal?          @db.Decimal(10, 2)
+  magicToken      String            @unique @default(uuid())
+  reminder24hSent Boolean           @default(false)
+  reminder2hSent  Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+
+  barbershop Barbershop @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  barber     Barber     @relation(fields: [barberId], references: [id])
+  client     Client     @relation(fields: [clientId], references: [id])
+  service    Service    @relation(fields: [serviceId], references: [id])
+  payment    Payment?
+  services   AppointmentService[]
+  events     AppointmentEvent[]
+  pushSubscriptions PushSubscription[]
+  reminderDeliveries AppointmentReminderDelivery[]
+
+  @@index([barberId, startTime, endTime])
+}
+
+model AppointmentService {
+  appointmentId  String
+  serviceId      String
+  serviceName    String
+  durationMinutes Int
+  priceUsd       Decimal @db.Decimal(10, 2)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  service     Service     @relation(fields: [serviceId], references: [id])
+
+  @@id([appointmentId, serviceId])
+  @@index([serviceId])
+}
+
+model AppointmentEvent {
+  id            String   @id
+  appointmentId String
+  barbershopId  String
+  barberId      String
+  eventType     String
+  startTime     DateTime @db.Timestamp(6)
+  endTime       DateTime @db.Timestamp(6)
+  status        String
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  barbershop  Barbershop  @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  barber      Barber      @relation(fields: [barberId], references: [id], onDelete: Cascade)
+
+  @@index([barberId, createdAt])
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  amount        Decimal  @db.Decimal(10, 2)
+  currency      String   @default("USD")
+  exchangeRate  Decimal  @default(1) @db.Decimal(14, 4)
+  method        String
+  depositPercentage Int?
+  reference     String?
+  receiptUrl    String?
+  verified      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+}
+
+model PushSubscription {
+  id            String   @id
+  endpoint      String
+  p256dh        String
+  auth          String
+  role          String
+  barbershopId  String
+  barberId      String?
+  appointmentId String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  barbershop  Barbershop  @relation(fields: [barbershopId], references: [id], onDelete: Cascade)
+  barber      Barber?     @relation(fields: [barberId], references: [id], onDelete: Cascade)
+  appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  deliveries  AppointmentReminderDelivery[]
+
+  @@unique([endpoint, appointmentId])
+  @@unique([endpoint, barberId])
+  @@index([barberId, role])
+  @@index([appointmentId, role])
+}
+
+model AppointmentReminderDelivery {
+  appointmentId       String
+  scheduledStartTime  DateTime @db.Timestamp(6)
+  reminderType        String
+  subscriptionId      String
+  sentAt              DateTime @default(now()) @db.Timestamptz(6)
+
+  appointment  Appointment      @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  subscription PushSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@id([appointmentId, scheduledStartTime, reminderType, subscriptionId])
+}

@@ -1,0 +1,5 @@
+ALTER TABLE "Barber"
+  ADD COLUMN IF NOT EXISTS "paymentPhone" TEXT,
+  ADD COLUMN IF NOT EXISTS "paymentNationalId" TEXT,
+  ADD COLUMN IF NOT EXISTS "paymentBank" TEXT,
+  ADD COLUMN IF NOT EXISTS "whatsappPhone" TEXT;
