@@ -134,6 +134,25 @@ Before deploying, configure these variables in the Vercel project's **Production
 
 Apply the database migrations to the production database before directing customers to the site. Review the existing migration scripts and run any that are still pending; do not point production at a development database. Deploy a Preview first when possible, verify customer booking and both sign-in roles, then promote to Production.
 
+To replace the owner login for the single barber shop with a generated administrator credential, run this once from the `app` directory. Vercel does not allow sensitive production variables to be pulled by its CLI, so obtain the Production `DATABASE_URL` from the database provider's dashboard and enter it at the private prompt below. The script refuses to continue unless exactly one shop exists, stores only a scrypt password hash, and prints the generated password once:
+
+```powershell
+$env:DATABASE_URL = Read-Host "Production DATABASE_URL"
+$env:FLOWBOOK_ADMIN_BOOTSTRAP_TARGET = "production"
+$env:FLOWBOOK_ADMIN_REPLACE_OWNER = "true"
+$env:FLOWBOOK_ADMIN_EMAIL = "admin@admin.com"
+try {
+  npm run db:bootstrap-admin
+} finally {
+  Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+  Remove-Item Env:FLOWBOOK_ADMIN_BOOTSTRAP_TARGET -ErrorAction SilentlyContinue
+  Remove-Item Env:FLOWBOOK_ADMIN_REPLACE_OWNER -ErrorAction SilentlyContinue
+  Remove-Item Env:FLOWBOOK_ADMIN_EMAIL -ErrorAction SilentlyContinue
+}
+```
+
+Save the printed password securely; the previous owner email and password will no longer work. Then sign in at `/admin`. Do not paste the production database URL into chat or commit it to the repository.
+
 The reminder endpoint must run once per minute for the requested one-hour and at-time notifications. Vercel Hobby cron jobs are limited to once per day; use Vercel Pro or a separate scheduler capable of per-minute requests. Configure the scheduler to call `/api/cron/appointment-reminders` with `Authorization: Bearer <CRON_SECRET>`.
 
 The customer PWA and two Android Trusted Web Activity (TWA) apps use the same production backend and database. The customer PWA opens `/b/barberia-imperio`; update `start_url` in `src/app/manifest.ts` if the shop slug changes. The TWA configuration templates are in `android-admin/twa-manifest.json` and `android-barbero/twa-manifest.json`; they open `/admin` and `/barbero` respectively. The current domain in those templates is `flowbook-source-light.vercel.app`. Update it in both files if the production domain changes. Install the admin and barber TWAs on their respective phones: TWA apps on the same phone and origin use the browser's shared session storage.

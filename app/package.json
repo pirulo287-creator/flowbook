@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "db:bootstrap-admin": "node scripts/bootstrap-admin.mjs",
     "db:apply-admin-migration": "node scripts/apply-admin-migration.mjs",
     "db:apply-barber-blocks-migration": "node scripts/apply-barber-blocks-migration.mjs",
     "db:apply-currency-migration": "node scripts/apply-currency-migration.mjs",
