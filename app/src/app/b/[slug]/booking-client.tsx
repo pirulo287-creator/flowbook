@@ -60,7 +60,7 @@ export default function BarbershopBookingClient() {
   const barberCarouselRef = useRef<HTMLDivElement>(null);
 
   const [selectedBarberId, setSelectedBarberId] = useState<string>(shop.barbers[0].id);
-  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([shop.services[0].id]);
+  const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>([]);
 
   const days = useMemo(() => {
     const today = currentLocalDateTimeInTimeZone(BUSINESS_TIME_ZONE).slice(0, 10);
@@ -117,7 +117,7 @@ export default function BarbershopBookingClient() {
         setShop(data);
         setSelectedDepositPercentage(Number(data.depositPercentage));
         setSelectedBarberId(data.barbers[0].id);
-        setSelectedServiceIds([data.services[0].id]);
+        setSelectedServiceIds([]);
       } catch (cause) {
         if (active) {
           setShopLoadError(cause instanceof Error ? cause.message : 'No se pudo cargar la barbería');
@@ -729,6 +729,15 @@ export default function BarbershopBookingClient() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
+                    if (
+                      !active &&
+                      selectedServiceIds.length === 1 &&
+                      !window.confirm(
+                        'Vas a reservar más de un servicio. ¿Deseas continuar?'
+                      )
+                    ) {
+                      return;
+                    }
                     setSelectedServiceIds((current) =>
                       active
                         ? current.filter((id) => id !== srv.id)
@@ -831,7 +840,11 @@ export default function BarbershopBookingClient() {
             </span>
           </div>
 
-          {availabilityLoading ? (
+          {!selectedServices.length ? (
+            <div className="rounded-xl bg-zinc-900 border border-zinc-800 p-4 text-xs text-zinc-400">
+              Selecciona un servicio para consultar los horarios disponibles.
+            </div>
+          ) : availabilityLoading ? (
             <div className="rounded-xl bg-zinc-900 border border-zinc-800 p-4 text-xs text-zinc-400">
               Consultando disponibilidad...
             </div>
